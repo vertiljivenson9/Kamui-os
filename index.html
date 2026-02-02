@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kamui Mobile OS - Lite</title>
+    <style>
+        /* RESET Y BASE - MÍNIMO IMPACTO */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+        
+        :root {
+            /* VARIABLES LITE - SIN ANIMACIONES COMPLEJAS */
+            --primary: #2563eb;
+            --surface: #ffffff;
+            --on-surface: #1f2937;
+            --outline: #d1d5db;
+            --spacing-xs: 4px;
+            --spacing-sm: 8px;
+            --spacing-md: 16px;
+            --spacing-lg: 24px;
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+            --shadow-md: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-size: 15px;
+            line-height: 1.4;
+            background: #f3f4f6;
+            color: var(--on-surface);
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            position: fixed;
+        }
+        
+        /* PANTALLA DE BLOQUEO - SIMPLIFICADA */
+        #lock-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+            padding-bottom: 80px;
+            transition: transform 0.3s ease;
+        }
+        
+        .lock-time {
+            font-size: 48px;
+            font-weight: 300;
+            color: white;
+            margin-bottom: var(--spacing-xs);
+        }
+        
+        .lock-date {
+            font-size: 18px;
+            color: rgba(255,255,255,0.9);
+            margin-bottom: var(--spacing-lg);
+        }
+        
+        .unlock-hint {
+            color: rgba(255,255,255,0.7);
+            font-size: 14px;
+            padding: var(--spacing-md);
+            background: rgba(255,255,255,0.1);
+            border-radius: var(--radius-md);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        
+        /* HOME SCREEN - GRID BÁSICO */
+        #home-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--surface);
+            padding-top: 24px; /* Status bar simulado */
+            display: none;
+            flex-direction: column;
+        }
+        
+        .app-grid {
+            flex: 1;
+            padding: var(--spacing-md);
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: var(--spacing-lg);
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        .app-icon {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: var(--spacing-md);
+            border-radius: var(--radius-md);
+            background: var(--surface);
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--outline);
+            transition: all 0.1s;
+            user-select: none;
+            min-height: 96px;
+        }
+        
+        .app-icon:active {
+            transform: scale(0.95);
+            background: #f9fafb;
+        }
+        
+        .app-icon i {
+            font-size: 32px;
+            margin-bottom: var(--spacing-sm);
+            color: var(--primary);
+        }
+        
+        .app-name {
+            font-size: 12px;
+            text-align: center;
+            color: var(--on-surface);
+            font-weight: 500;
+        }
+        
+        /* DOCK INFERIOR */
+        .dock {
+            display: flex;
+            justify-content: space-around;
+            padding: var(--spacing-md);
+            background: var(--surface);
+            border-top: 1px solid var(--outline);
+            box-shadow: var(--shadow-md);
+        }
+        
+        .dock .app-icon {
+            box-shadow: none;
+            border: none;
+            background: transparent;
+            min-height: auto;
+            padding: var(--spacing-sm);
+        }
+        
+        /* CALCULADORA - APP FUNCIONAL LITE */
+        #calculator-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--surface);
+            display: none;
+            flex-direction: column;
+        }
+        
+        .calc-display {
+            flex: 0 0 30%;
+            background: #1f2937;
+            color: white;
+            padding: var(--spacing-lg);
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: flex-end;
+        }
+        
+        .calc-history {
+            font-size: 18px;
+            color: #9ca3af;
+            margin-bottom: var(--spacing-sm);
+            min-height: 24px;
+        }
+        
+        .calc-current {
+            font-size: 48px;
+            font-weight: 300;
+            word-break: break-all;
+            text-align: right;
+            line-height: 1.2;
+        }
+        
+        .calc-keypad {
+            flex: 1;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: repeat(5, 1fr);
+            gap: 1px;
+            background: var(--outline);
+        }
+        
+        .calc-key {
+            background: var(--surface);
+            border: none;
+            font-size: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.1s;
+            user-select: none;
+        }
+        
+        .calc-key:active {
+            background: #f3f4f6;
+        }
+        
+        .calc-key.operator {
+            background: #fbbf24;
+            color: white;
+            font-weight: 500;
+        }
+        
+        .calc-key.operator:active {
+            background: #f59e0b;
+        }
+        
+        .calc-key.function {
+            background: #d1d5db;
+        }
+        
+        .calc-key.zero {
+            grid-column: span 2;
+        }
+        
+        /* NOTES APP - SIMPLIFICADA */
+        #notes-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--surface);
+            display: none;
+            flex-direction: column;
+        }
+        
+        .notes-header {
+            padding: var(--spacing-md);
+            border-bottom: 1px solid var(--outline);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--surface);
+            flex-shrink: 0;
+        }
+        
+        .notes-header button {
+            background: none;
+            border: none;
+            font-size: 20px;
+            color: var(--primary);
+            padding: var(--spacing-sm);
+            border-radius: var(--radius-sm);
+        }
+        
+        .notes-header button:active {
+            background: #f3f4f6;
+        }
+        
+        .notes-list {
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        .note-item {
+            padding: var(--spacing-md);
+            border-bottom: 1px solid var(--outline);
+            cursor: pointer;
+            transition: background 0.1s;
+        }
+        
+        .note-item:active {
+            background: #f9fafb;
+        }
+        
+        .note-title {
+            font-weight: 500;
+            margin-bottom: var(--spacing-xs);
+            color: var(--on-surface);
+        }
+        
+        .note-preview {
+            font-size: 14px;
+            color: #6b7280;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        
+        .note-date {
+            font-size: 12px;
+            color: #9ca3af;
+            margin-top: var(--spacing-xs);
+        }
+        
+        .notes-editor {
+            flex: 1;
+            display: none;
+            flex-direction: column;
+        }
+        
+        .editor-header {
+            padding: var(--spacing-md);
+            border-bottom: 1px solid var(--outline);
+            display: flex;
+            gap: var(--spacing-md);
+        }
+        
+        #note-title-input {
+            flex: 1;
+            border: 1px solid var(--outline);
+            border-radius: var(--radius-sm);
+            padding: var(--spacing-sm) var(--spacing-md);
+            font-size: 16px;
+            font-weight: 500;
+        }
+        
+        #note-content-input {
+            flex: 1;
+            border: none;
+            padding: var(--spacing-md);
+            font-size: 16px;
+            line-height: 1.5;
+            resize: none;
+            outline: none;
+            font-family: inherit;
+            background: var(--surface);
+        }
+        
+        /* SETTINGS - CONFIGURACIÓN BÁSICA */
+        #settings-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--surface);
+            display: none;
+            flex-direction: column;
+        }
+        
+        .settings-list {
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        .setting-category {
+            padding: var(--spacing-md);
+            border-bottom: 1px solid var(--outline);
+        }
+        
+        .setting-category h3 {
+            margin-bottom: var(--spacing-md);
+            color: var(--on-surface);
+            font-size: 16px;
+        }
+        
+        .setting-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: var(--spacing-md);
+            border-radius: var(--radius-sm);
+            transition: background 0.1s;
+        }
+        
+        .setting-item:active {
+            background: #f9fafb;
+        }
+        
+        .setting-info h4 {
+            font-weight: 500;
+            margin-bottom: var(--spacing-xs);
+        }
+        
+        .setting-info p {
+            font-size: 14px;
+            color: #6b7280;
+        }
+        
+        .toggle-switch {
+            position: relative;
+            width: 52px;
+            height: 28px;
+        }
+        
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #d1d5db;
+            border-radius: 28px;
+            transition: .2s;
+        }
+        
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            border-radius: 50%;
+            transition: .2s;
+        }
+        
+        input:checked + .toggle-slider {
+            background-color: var(--primary);
+        }
+        
+        input:checked + .toggle-slider:before {
+            transform: translateX(24px);
+        }
+        
+        /* STATUS BAR SIMULADO */
+        .status-bar {
+            height: 24px;
+            background: var(--surface);
+            border-bottom: 1px solid var(--outline);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 var(--spacing-md);
+            font-size: 12px;
+            color: #6b7280;
+            flex-shrink: 0;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        
+        .time {
+            font-weight: 500;
+        }
+        
+        .status-icons {
+            display: flex;
+            gap: var(--spacing-sm);
+        }
+        
+        /* NAVEGACIÓN Y GESTOS */
+        .back-gesture-area {
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 20px;
+            z-index: 5;
+        }
+        
+        .home-gesture-area {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 20px;
+            z-index: 5;
+        }
+        
+        /* FEEDBACK VISUAL SIMPLE */
+        .toast {
+            position: fixed;
+            bottom: var(--spacing-lg);
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: var(--spacing-md) var(--spacing-lg);
+            border-radius: var(--radius-md);
+            font-size: 14px;
+            z-index: 1001;
+            animation: fadeInOut 2s ease;
+            display: none;
+        }
+        
+        @keyframes fadeInOut {
+            0% { opacity: 0; bottom: 0; }
+            10% { opacity: 1; bottom: var(--spacing-lg); }
+            90% { opacity: 1; bottom: var(--spacing-lg); }
+            100% { opacity: 0; bottom: 0; }
+        }
+        
+        /* RESPONSIVE BÁSICO */
+        @media (min-width: 376px) {
+            .app-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+        
+        @media (orientation: landscape) {
+            .app-grid {
+                grid-template-columns: repeat(6, 1fr);
+            }
+            
+            .dock {
+                padding: var(--spacing-sm) var(--spacing-md);
+            }
+        }
+        
+        /* UTILITIES */
+        .hidden {
+            display: none !important;
+        }
+        
+        .visible {
+            display: flex !important;
+        }
+        
+        .pressed {
+            transform: scale(0.95) !important;
+            opacity: 0.8 !important;
+        }
+        
+        /* OPTIMIZACIONES PARA BAJO RENDIMIENTO */
+        .no-animation * {
+            transition: none !important;
+            animation: none !important;
+        }
+        
+        .low-performance {
+            transform: translateZ(0);
+            will-change: transform;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+    </style>
+</head>
+<body class="no-animation">
+    <!-- PANTALLA DE BLOQUEO -->
+    <div id="lock-screen" class="visible">
+        <div class="lock-time" id="current-time">--:--</div>
+        <div class="lock-date" id="current-date">--- --, ----</div>
+        <div class="unlock-hint">Desliza hacia arriba para desbloquear</div>
+    </div>
+    
+    <!-- HOME SCREEN -->
+    <div id="home-screen" class="hidden">
+        <div class="status-bar">
+            <div class="time" id="home-time">--:--</div>
+            <div class="status-icons">
+                <span>📶</span>
+                <span>🔋</span>
+            </div>
+        </div>
+        
+        <div class="app-grid" id="app-grid">
+            <!-- Apps se generan dinámicamente -->
+        </div>
+        
+        <div class="dock">
+            <!-- Dock apps se generan dinámicamente -->
+        </div>
+        
+        <!-- Área de gesto para Home -->
+        <div class="home-gesture-area"></div>
+    </div>
+    
+    <!-- CALCULADORA -->
+    <div id="calculator-screen" class="hidden">
+        <div class="status-bar">
+            <div class="time">Calculadora</div>
+            <div class="status-icons">
+                <span>🔋</span>
+            </div>
+        </div>
+        
+        <div class="calc-display">
+            <div class="calc-history" id="calc-history"></div>
+            <div class="calc-current" id="calc-current">0</div>
+        </div>
+        
+        <div class="calc-keypad" id="calc-keypad">
+            <!-- Teclas se generan dinámicamente -->
+        </div>
+        
+        <!-- Área de gesto para volver -->
+        <div class="back-gesture-area"></div>
+        <div class="home-gesture-area"></div>
+    </div>
+    
+    <!-- NOTAS -->
+    <div id="notes-screen" class="hidden">
+        <div class="status-bar">
+            <div class="time">Notas</div>
+            <div class="status-icons">
+                <span>🔋</span>
+            </div>
+        </div>
+        
+        <div class="notes-list" id="notes-list">
+            <!-- Notas se generan dinámicamente -->
+        </div>
+        
+        <div class="notes-editor" id="notes-editor">
+            <div class="editor-header">
+                <input type="text" id="note-title-input" placeholder="Título de la nota" maxlength="50">
+                <button id="save-note">💾</button>
+            </div>
+            <textarea id="note-content-input" placeholder="Escribe tu nota aquí..."></textarea>
+        </div>
+        
+        <!-- Área de gesto para volver -->
+        <div class="back-gesture-area"></div>
+        <div class="home-gesture-area"></div>
+    </div>
+    
+    <!-- CONFIGURACIÓN -->
+    <div id="settings-screen" class="hidden">
+        <div class="status-bar">
+            <div class="time">Configuración</div>
+            <div class="status-icons">
+                <span>🔋</span>
+            </div>
+        </div>
+        
+        <div class="settings-list" id="settings-list">
+            <!-- Configuraciones se generan dinámicamente -->
+        </div>
+        
+        <!-- Área de gesto para volver -->
+        <div class="back-gesture-area"></div>
+        <div class="home-gesture-area"></div>
+    </div>
+    
+    <!-- TOAST PARA FEEDBACK -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // ============================================
+        // KAMUI MOBILE OS - VERSIÓN LITE
+        // Optimizado para dispositivos de gama baja
+        // ============================================
+        
+        // ESTADO GLOBAL
+        const state = {
+            currentScreen: 'lock',
+            previousScreen: null,
+            calculator: {
+                current: '0',
+                previous: null,
+                operator: null,
+                waitingForNewNumber: false
+            },
+            notes: JSON.parse(localStorage.getItem('kamui_notes')) || [
+                { id: 1, title: 'Bienvenido', content: '¡Bienvenido a Kamui Mobile OS!', date: Date.now() },
+                { id: 2, title: 'Lista de compras', content: '• Leche\n• Pan\n• Frutas', date: Date.now() - 86400000 }
+            ],
+            settings: {
+                theme: 'light',
+                animations: false,
+                haptic: true,
+                sound: false
+            },
+            performanceMode: true // Para dispositivos de gama baja
+        };
+        
+        // APLICACIONES DISPONIBLES
+        const apps = [
+            { id: 'calculator', name: 'Calculadora', icon: '🧮', dock: true },
+            { id: 'notes', name: 'Notas', icon: '📝', dock: true },
+            { id: 'settings', name: 'Configuración', icon: '⚙️', dock: true },
+            { id: 'files', name: 'Archivos', icon: '📁', dock: false },
+            { id: 'draw', name: 'Dibujar', icon: '🎨', dock: false },
+            { id: 'calendar', name: 'Calendario', icon: '📅', dock: false },
+            { id: 'clock', name: 'Reloj', icon: '⏰', dock: false },
+            { id: 'weather', name: 'Clima', icon: '☀️', dock: false }
+        ];
+        
+        // CONFIGURACIONES DISPONIBLES
+        const settings = [
+            {
+                category: 'Pantalla',
+                items: [
+                    { id: 'theme', name: 'Tema oscuro', type: 'toggle', value: false },
+                    { id: 'animations', name: 'Animaciones', type: 'toggle', value: false, desc: 'Puede ralentizar el dispositivo' }
+                ]
+            },
+            {
+                category: 'Sonido',
+                items: [
+                    { id: 'sound', name: 'Sonidos del sistema', type: 'toggle', value: false },
+                    { id: 'haptic', name: 'Vibración táctil', type: 'toggle', value: true }
+                ]
+            },
+            {
+                category: 'Sistema',
+                items: [
+                    { id: 'performance', name: 'Modo alto rendimiento', type: 'toggle', value: true, desc: 'Desactiva efectos visuales' },
+                    { id: 'export_notes', name: 'Exportar notas', type: 'button', action: 'exportNotes' },
+                    { id: 'clear_data', name: 'Borrar todas las notas', type: 'button', action: 'clearNotes', warning: true }
+                ]
+            }
+        ];
+        
+        // ============================================
+        // FUNCIONES UTILITARIAS
+        // ============================================
+        
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.style.display = 'block';
+            
+            setTimeout(() => {
+                toast.style.display = 'none';
+            }, 2000);
+        }
+        
+        function formatTime(date) {
+            return date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+        }
+        
+        function formatDate(date) {
+            return date.toLocaleDateString('es-ES', { 
+                weekday: 'long', 
+                day: 'numeric', 
+                month: 'long',
+                year: 'numeric' 
+            });
+        }
+        
+        function updateClocks() {
+            const now = new Date();
+            
+            // Pantalla de bloqueo
+            document.getElementById('current-time').textContent = formatTime(now);
+            document.getElementById('current-date').textContent = formatDate(now);
+            
+            // Home screen
+            const homeTime = document.getElementById('home-time');
+            if (homeTime) homeTime.textContent = formatTime(now);
+        }
+        
+        function switchScreen(screenId) {
+            // Guardar pantalla anterior
+            if (state.currentScreen !== screenId) {
+                state.previousScreen = state.currentScreen;
+            }
+            
+            // Ocultar todas las pantallas
+            document.querySelectorAll('[id$="-screen"]').forEach(screen => {
+                screen.classList.remove('visible');
+                screen.classList.add('hidden');
+            });
+            
+            // Mostrar pantalla actual
+            const screen = document.getElementById(`${screenId}-screen`);
+            if (screen) {
+                screen.classList.remove('hidden');
+                screen.classList.add('visible');
+                state.currentScreen = screenId;
+                
+                // Actualizar interfaz según la pantalla
+                switch(screenId) {
+                    case 'home':
+                        updateHomeScreen();
+                        break;
+                    case 'calculator':
+                        updateCalculator();
+                        break;
+                    case 'notes':
+                        updateNotesList();
+                        break;
+                    case 'settings':
+                        updateSettings();
+                        break;
+                }
+            }
+        }
+        
+        function applyPerformanceMode() {
+            if (state.performanceMode) {
+                document.body.classList.add('no-animation');
+                document.body.classList.add('low-performance');
+            } else {
+                document.body.classList.remove('no-animation');
+                document.body.classList.remove('low-performance');
+            }
+        }
+        
+        // ============================================
+        // PANTALLA DE BLOQUEO
+        // ============================================
+        
+        function initLockScreen() {
+            const lockScreen = document.getElementById('lock-screen');
+            let startY = 0;
+            let currentY = 0;
+            let isUnlocking = false;
+            
+            lockScreen.addEventListener('touchstart', (e) => {
+                startY = e.touches[0].clientY;
+                isUnlocking = false;
+            }, { passive: true });
+            
+            lockScreen.addEventListener('touchmove', (e) => {
+                if (isUnlocking) return;
+                
+                currentY = e.touches[0].clientY;
+                const diff = startY - currentY;
+                
+                // Solo permitir desbloqueo hacia arriba
+                if (diff > 0) {
+                    const translateY = Math.max(-diff, -300);
+                    lockScreen.style.transform = `translateY(${translateY}px)`;
+                    
+                    // Si se desliza suficiente, desbloquear
+                    if (diff > 150) {
+                        unlockDevice();
+                        isUnlocking = true;
+                    }
+                }
+            }, { passive: true });
+            
+            lockScreen.addEventListener('touchend', () => {
+                if (!isUnlocking) {
+                    lockScreen.style.transform = 'translateY(0)';
+                    lockScreen.style.transition = 'transform 0.3s ease';
+                    
+                    setTimeout(() => {
+                        lockScreen.style.transition = '';
+                    }, 300);
+                }
+            }, { passive: true });
+        }
+        
+        function unlockDevice() {
+            const lockScreen = document.getElementById('lock-screen');
+            lockScreen.style.transform = 'translateY(-100vh)';
+            lockScreen.style.transition = 'transform 0.4s ease';
+            
+            setTimeout(() => {
+                switchScreen('home');
+                lockScreen.style.transition = '';
+                lockScreen.style.transform = '';
+            }, 400);
+            
+            // Feedback háptico simulado
+            if (state.settings.haptic && navigator.vibrate) {
+                navigator.vibrate(10);
+            }
+        }
+        
+        // ============================================
+        // HOME SCREEN
+        // ============================================
+        
+        function updateHomeScreen() {
+            const appGrid = document.getElementById('app-grid');
+            const dock = document.querySelector('.dock');
+            
+            if (!appGrid || !dock) return;
+            
+            // Limpiar grids
+            appGrid.innerHTML = '';
+            dock.innerHTML = '';
+            
+            // Añadir apps al grid principal
+            apps.forEach(app => {
+                const appElement = document.createElement('div');
+                appElement.className = 'app-icon';
+                appElement.innerHTML = `
+                    <div class="app-icon-emoji">${app.icon}</div>
+                    <div class="app-name">${app.name}</div>
+                `;
+                
+                appElement.addEventListener('click', () => {
+                    openApp(app.id);
+                });
+                
+                appElement.addEventListener('touchstart', () => {
+                    appElement.classList.add('pressed');
+                });
+                
+                appElement.addEventListener('touchend', () => {
+                    appElement.classList.remove('pressed');
+                });
+                
+                if (app.dock) {
+                    const dockApp = appElement.cloneNode(true);
+                    dock.appendChild(dockApp);
+                } else {
+                    appGrid.appendChild(appElement);
+                }
+            });
+        }
+        
+        function openApp(appId) {
+            switchScreen(appId);
+            
+            // Feedback háptico
+            if (state.settings.haptic && navigator.vibrate) {
+                navigator.vibrate(10);
+            }
+        }
+        
+        function initGestureNavigation() {
+            // Gestos para volver (swipe desde izquierda)
+            document.querySelectorAll('.back-gesture-area').forEach(area => {
+                area.addEventListener('touchstart', handleBackGesture);
+            });
+            
+            // Gestos para home (swipe desde abajo)
+            document.querySelectorAll('.home-gesture-area').forEach(area => {
+                area.addEventListener('touchstart', handleHomeGesture);
+            });
+        }
+        
+        function handleBackGesture(e) {
+            const startX = e.touches[0].clientX;
+            let moved = false;
+            
+            function onTouchMove(e) {
+                const currentX = e.touches[0].clientX;
+                const diff = currentX - startX;
+                
+                if (diff > 30 && !moved) {
+                    goBack();
+                    moved = true;
+                }
+            }
+            
+            function onTouchEnd() {
+                document.removeEventListener('touchmove', onTouchMove);
+                document.removeEventListener('touchend', onTouchEnd);
+            }
+            
+            document.addEventListener('touchmove', onTouchMove, { passive: true });
+            document.addEventListener('touchend', onTouchEnd, { passive: true });
+        }
+        
+        function handleHomeGesture(e) {
+            const startY = e.touches[0].clientY;
+            let moved = false;
+            
+            function onTouchMove(e) {
+                const currentY = e.touches[0].clientY;
+                const diff = startY - currentY;
+                
+                if (diff > 30 && !moved) {
+                    switchScreen('home');
+                    moved = true;
+                }
+            }
+            
+            function onTouchEnd() {
+                document.removeEventListener('touchmove', onTouchMove);
+                document.removeEventListener('touchend', onTouchEnd);
+            }
+            
+            document.addEventListener('touchmove', onTouchMove, { passive: true });
+            document.addEventListener('touchend', onTouchEnd, { passive: true });
+        }
+        
+        function goBack() {
+            if (state.previousScreen) {
+                switchScreen(state.previousScreen);
+                state.previousScreen = null;
+            } else {
+                switchScreen('home');
+            }
+        }
+        
+        // ============================================
+        // CALCULADORA
+        // ============================================
+        
+        function updateCalculator() {
+            const keypad = document.getElementById('calc-keypad');
+            if (!keypad) return;
+            
+            const keys = [
+                ['C', '±', '%', '÷'],
+                ['7', '8', '9', '×'],
+                ['4', '5', '6', '-'],
+                ['1', '2', '3', '+'],
+                ['0', '.', '=']
+            ];
+            
+            keypad.innerHTML = '';
+            
+            keys.forEach(row => {
+                row.forEach(key => {
+                    const keyElement = document.createElement('button');
+                    keyElement.className = 'calc-key';
+                    keyElement.textContent = key;
+                    
+                    // Clases especiales
+                    if (['÷', '×', '-', '+', '='].includes(key)) {
+                        keyElement.classList.add('operator');
+                    } else if (['C', '±', '%'].includes(key)) {
+                        keyElement.classList.add('function');
+                    }
+                    
+                    if (key === '0') {
+                        keyElement.classList.add('zero');
+                    }
+                    
+                    keyElement.addEventListener('click', () => handleCalculatorKey(key));
+                    keypad.appendChild(keyElement);
+                });
+            });
+            
+            // Actualizar display
+            document.getElementById('calc-current').textContent = state.calculator.current;
+            document.getElementById('calc-history').textContent = state.calculator.previous || '';
+        }
+        
+        function handleCalculatorKey(key) {
+            const calc = state.calculator;
+            
+            if (!isNaN(key) || key === '.') {
+                // Número o punto decimal
+                if (calc.waitingForNewNumber) {
+                    calc.current = key === '.' ? '0.' : key;
+                    calc.waitingForNewNumber = false;
+                } else {
+                    if (key === '.' && calc.current.includes('.')) {
+                        return; // No permitir dos puntos decimales
+                    }
+                    calc.current = calc.current === '0' ? key : calc.current + key;
+                }
+            } else if (key === 'C') {
+                // Limpiar
+                calc.current = '0';
+                calc.previous = null;
+                calc.operator = null;
+                calc.waitingForNewNumber = false;
+            } else if (key === '±') {
+                // Cambiar signo
+                calc.current = String(parseFloat(calc.current) * -1);
+            } else if (key === '%') {
+                // Porcentaje
+                calc.current = String(parseFloat(calc.current) / 100);
+            } else if (['+', '-', '×', '÷'].includes(key)) {
+                // Operador
+                if (calc.operator && !calc.waitingForNewNumber) {
+                    calculate();
+                }
+                calc.previous = calc.current;
+                calc.operator = key;
+                calc.waitingForNewNumber = true;
+            } else if (key === '=') {
+                // Igual
+                if (calc.operator && calc.previous) {
+                    calculate();
+                    calc.operator = null;
+                    calc.previous = null;
+                    calc.waitingForNewNumber = true;
+                }
+            }
+            
+            updateCalculator();
+            
+            // Feedback háptico
+            if (state.settings.haptic && navigator.vibrate) {
+                navigator.vibrate(5);
+            }
+        }
+        
+        function calculate() {
+            const calc = state.calculator;
+            const prev = parseFloat(calc.previous);
+            const current = parseFloat(calc.current);
+            let result = 0;
+            
+            switch (calc.operator) {
+                case '+': result = prev + current; break;
+                case '-': result = prev - current; break;
+                case '×': result = prev * current; break;
+                case '÷': result = prev / current; break;
+            }
+            
+            // Limitar decimales
+            calc.current = String(Math.round(result * 1000000) / 1000000);
+            calc.history = `${prev} ${calc.operator} ${current} =`;
+        }
+        
+        // ============================================
+        // NOTAS
+        // ============================================
+        
+        function updateNotesList() {
+            const notesList = document.getElementById('notes-list');
+            const editor = document.getElementById('notes-editor');
+            
+            if (!notesList) return;
+            
+            notesList.innerHTML = '';
+            editor.classList.add('hidden');
+            notesList.classList.remove('hidden');
+            
+            if (state.notes.length === 0) {
+                notesList.innerHTML = `
+                    <div style="text-align: center; padding: 48px 16px; color: #6b7280;">
+                        <div style="font-size: 48px; margin-bottom: 16px;">📝</div>
+                        <div>No hay notas aún</div>
+                        <button id="create-first-note" style="margin-top: 16px; padding: 8px 16px; background: var(--primary); color: white; border: none; border-radius: var(--radius-sm);">Crear primera nota</button>
+                    </div>
+                `;
+                
+                document.getElementById('create-first-note')?.addEventListener('click', () => {
+                    createNewNote();
+                });
+                
+                return;
+            }
+            
+            // Ordenar por fecha (más reciente primero)
+            const sortedNotes = [...state.notes].sort((a, b) => b.date - a.date);
+            
+            sortedNotes.forEach(note => {
+                const noteElement = document.createElement('div');
+                noteElement.className = 'note-item';
+                noteElement.dataset.id = note.id;
+                
+                const date = new Date(note.date);
+                const dateStr = date.toLocaleDateString('es-ES', {
+                    day: 'numeric',
+                    month: 'short',
+                    year: date.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined
+                });
+                
+                noteElement.innerHTML = `
+                    <div class="note-title">${note.title || 'Sin título'}</div>
+                    <div class="note-preview">${note.content.substring(0, 100)}${note.content.length > 100 ? '...' : ''}</div>
+                    <div class="note-date">${dateStr}</div>
+                `;
+                
+                noteElement.addEventListener('click', () => {
+                    openNoteEditor(note.id);
+                });
+                
+                notesList.appendChild(noteElement);
+            });
+            
+            // Botón para nueva nota
+            const newNoteBtn = document.createElement('button');
+            newNoteBtn.textContent = '+ Nueva nota';
+            newNoteBtn.style.cssText = `
+                margin: 16px;
+                padding: 12px 24px;
+                background: var(--primary);
+                color: white;
+                border: none;
+                border-radius: var(--radius-md);
+                font-size: 16px;
+                width: calc(100% - 32px);
+            `;
+            newNoteBtn.addEventListener('click', createNewNote);
+            notesList.appendChild(newNoteBtn);
+        }
+        
+        function createNewNote() {
+            const newNote = {
+                id: Date.now(),
+                title: '',
+                content: '',
+                date: Date.now()
+            };
+            
+            state.notes.push(newNote);
+            saveNotes();
+            openNoteEditor(newNote.id);
+        }
+        
+        function openNoteEditor(noteId) {
+            const note = state.notes.find(n => n.id === noteId);
+            if (!note) return;
+            
+            const notesList = document.getElementById('notes-list');
+            const editor = document.getElementById('notes-editor');
+            const titleInput = document.getElementById('note-title-input');
+            const contentInput = document.getElementById('note-content-input');
+            
+            if (!notesList || !editor || !titleInput || !contentInput) return;
+            
+            // Configurar editor
+            titleInput.value = note.title;
+            contentInput.value = note.content;
+            
+            // Mostrar editor, ocultar lista
+            notesList.classList.add('hidden');
+            editor.classList.remove('hidden');
+            
+            // Guardar al salir del foco
+            titleInput.addEventListener('blur', saveCurrentNote);
+            contentInput.addEventListener('blur', saveCurrentNote);
+            
+            // Botón guardar
+            document.getElementById('save-note').onclick = saveCurrentNote;
+            
+            // Función para guardar
+            function saveCurrentNote() {
+                note.title = titleInput.value.trim();
+                note.content = contentInput.value.trim();
+                note.date = Date.now();
+                saveNotes();
+                showToast('Nota guardada');
+            }
+        }
+        
+        function saveNotes() {
+            localStorage.setItem('kamui_notes', JSON.stringify(state.notes));
+        }
+        
+        // ============================================
+        // CONFIGURACIÓN
+        // ============================================
+        
+        function updateSettings() {
+            const settingsList = document.getElementById('settings-list');
+            if (!settingsList) return;
+            
+            settingsList.innerHTML = '';
+            
+            settings.forEach(category => {
+                const categoryElement = document.createElement('div');
+                categoryElement.className = 'setting-category';
+                categoryElement.innerHTML = `<h3>${category.category}</h3>`;
+                
+                category.items.forEach(item => {
+                    const itemElement = document.createElement('div');
+                    itemElement.className = 'setting-item';
+                    
+                    if (item.type === 'toggle') {
+                        itemElement.innerHTML = `
+                            <div class="setting-info">
+                                <h4>${item.name}</h4>
+                                ${item.desc ? `<p>${item.desc}</p>` : ''}
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" ${state.settings[item.id] ? 'checked' : ''} data-id="${item.id}">
+                                <span class="toggle-slider"></span>
+                            </label>
+                        `;
+                    } else if (item.type === 'button') {
+                        itemElement.innerHTML = `
+                            <div class="setting-info">
+                                <h4 style="${item.warning ? 'color: #dc2626;' : ''}">${item.name}</h4>
+                                ${item.desc ? `<p>${item.desc}</p>` : ''}
+                            </div>
+                            <button style="padding: 8px 16px; border: 1px solid var(--outline); border-radius: var(--radius-sm); background: ${item.warning ? '#fee2e2' : 'var(--surface)'}; color: ${item.warning ? '#dc2626' : 'var(--on-surface)'}">
+                                ${item.name}
+                            </button>
+                        `;
+                        
+                        const button = itemElement.querySelector('button');
+                        button.addEventListener('click', () => handleSettingAction(item.action));
+                    }
+                    
+                    categoryElement.appendChild(itemElement);
+                });
+                
+                settingsList.appendChild(categoryElement);
+            });
+            
+            // Configurar listeners para toggles
+            document.querySelectorAll('.toggle-switch input').forEach(toggle => {
+                toggle.addEventListener('change', (e) => {
+                    const id = e.target.dataset.id;
+                    state.settings[id] = e.target.checked;
+                    
+                    // Aplicar cambios
+                    if (id === 'animations') {
+                        state.performanceMode = !e.target.checked;
+                        applyPerformanceMode();
+                    }
+                    
+                    if (id === 'theme') {
+                        document.documentElement.style.setProperty('--surface', e.target.checked ? '#1f2937' : '#ffffff');
+                        document.documentElement.style.setProperty('--on-surface', e.target.checked ? '#f9fafb' : '#1f2937');
+                    }
+                    
+                    showToast('Configuración guardada');
+                });
+            });
+        }
+        
+        function handleSettingAction(action) {
+            switch(action) {
+                case 'exportNotes':
+                    exportNotes();
+                    break;
+                case 'clearNotes':
+                    if (confirm('¿Estás seguro de borrar todas las notas? Esta acción no se puede deshacer.')) {
+                        state.notes = [];
+                        saveNotes();
+                        updateNotesList();
+                        showToast('Notas borradas');
+                    }
+                    break;
+            }
+        }
+        
+        function exportNotes() {
+            const dataStr = JSON.stringify(state.notes, null, 2);
+            const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+            
+            const exportFileDefaultName = `kamui-notes-${new Date().toISOString().split('T')[0]}.json`;
+            
+            const linkElement = document.createElement('a');
+            linkElement.setAttribute('href', dataUri);
+            linkElement.setAttribute('download', exportFileDefaultName);
+            linkElement.click();
+            
+            showToast('Notas exportadas');
+        }
+        
+        // ============================================
+        // INICIALIZACIÓN
+        // ============================================
+        
+        function init() {
+            console.log('🚀 Kamui Mobile OS Lite iniciando...');
+            
+            // Cargar configuración guardada
+            const savedSettings = localStorage.getItem('kamui_settings');
+            if (savedSettings) {
+                Object.assign(state.settings, JSON.parse(savedSettings));
+            }
+            
+            // Aplicar modo rendimiento según configuración
+            state.performanceMode = !state.settings.animations;
+            applyPerformanceMode();
+            
+            // Aplicar tema
+            if (state.settings.theme) {
+                document.documentElement.style.setProperty('--surface', '#1f2937');
+                document.documentElement.style.setProperty('--on-surface', '#f9fafb');
+            }
+            
+            // Inicializar componentes
+            initLockScreen();
+            initGestureNavigation();
+            updateClocks();
+            updateHomeScreen();
+            
+            // Configurar reloj en tiempo real
+            setInterval(updateClocks, 60000); // Actualizar cada minuto
+            
+            // Guardar configuración al cerrar
+            window.addEventListener('beforeunload', () => {
+                localStorage.setItem('kamui_settings', JSON.stringify(state.settings));
+            });
+            
+            // Mostrar mensaje de bienvenida
+            setTimeout(() => {
+                showToast('Kamui Mobile OS Lite cargado');
+            }, 1000);
+            
+            console.log('✅ Sistema listo');
+        }
+        
+        // Iniciar cuando el DOM esté listo
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+        
+        // Manejar tecla Escape para volver atrás
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                goBack();
+            }
+        });
+    </script>
+</body>
+</html>
